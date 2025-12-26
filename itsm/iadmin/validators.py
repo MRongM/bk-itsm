@@ -31,7 +31,7 @@ from django.conf import settings
 from django.utils.translation import ugettext as _
 
 from common.log import logger
-from itsm.component.esb.esbclient import client_backend
+from itsm.component.esb.adapter import client_backend
 from itsm.component.exceptions import (
     AnnexStoreValidateError,
     ComponentCallError,

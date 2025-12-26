@@ -34,7 +34,12 @@ from common.log import logger
 from common.utils import filter_user_sensitive_info
 from itsm.component.constants import CACHE_5MIN, PREFIX_KEY, CACHE_30MIN
 from itsm.component.decorators import fbv_exception_handler
-from itsm.component.esb.esbclient import client_backend, client
+from itsm.component.esb.adapter import client_backend
+# 保留client的导入以兼容现有代码
+try:
+    from itsm.component.esb.esbclient import client
+except ImportError:
+    client = None
 from itsm.component.exceptions import (
     ComponentCallError,
     IamPermissionDenied,

@@ -25,7 +25,11 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 from django.utils.translation import ugettext as _
 
-from itsm.component.esb.backend_component import bk
+# 使用适配器版本的bk
+try:
+    from itsm.component.esb.backend_component_adapter import bk
+except ImportError:
+    from itsm.component.esb.backend_component import bk
 from itsm.postman.models import RemoteApi
 from itsm.trigger.action.core.component import BaseComponent
 from itsm.trigger.action.core import ApiSourceField, ApiInfoField, BaseForm, JSONField

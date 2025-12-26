@@ -43,7 +43,7 @@ from itsm.component.constants import (
     DEVOPS_TASK,
 )
 from itsm.component.drf.viewsets import ModelViewSet
-from itsm.component.esb.esbclient import client_backend
+from itsm.component.esb.adapter import client_backend
 from itsm.component.exceptions import ComponentCallError
 from itsm.component.utils.basic import dotted_name, normal_name
 from itsm.task.models import Task, TaskField, TaskLib, SopsTask, TaskLibTasks, SubTask

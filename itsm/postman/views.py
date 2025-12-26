@@ -39,7 +39,11 @@ from itsm.component.dlls.component import ComponentLibrary
 from itsm.component.drf import viewsets as component_viewsets
 from itsm.component.drf.exception import ValidationError
 from itsm.component.drf.mixins import DynamicListModelMixin
-from itsm.component.esb.backend_component import bk
+# 使用适配器版本的bk
+try:
+    from itsm.component.esb.backend_component_adapter import bk
+except ImportError:
+    from itsm.component.esb.backend_component import bk
 from itsm.component.exceptions import NotAllowedError, ParamError, RpcAPIError
 from itsm.component.utils.client_backend_query import get_components, get_systems
 from itsm.component.utils.misc import JsonEncoder

@@ -30,7 +30,7 @@ from django.utils.translation import ugettext as _
 
 from common.log import logger
 from itsm.component.constants import GENERAL_NOTICE
-from itsm.component.esb.esbclient import client_backend
+from itsm.component.esb.adapter import client_backend
 from itsm.component.exceptions import ComponentCallError
 from itsm.component.utils.basic import merge_dict_list
 from itsm.meta.services.notice_filter import notice_filter_service

@@ -45,7 +45,11 @@ from itsm.component.constants import (
     TRANSITION_OPERATE,
     NODE_FAILED,
 )
-from itsm.component.esb.backend_component import bk
+# 使用适配器版本的bk
+try:
+    from itsm.component.esb.backend_component_adapter import bk
+except ImportError:
+    from itsm.component.esb.backend_component import bk
 from itsm.component.utils.basic import list_by_separator
 from itsm.component.utils.conversion import (
     build_conditions_by_mako_template,

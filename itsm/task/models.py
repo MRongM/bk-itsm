@@ -39,7 +39,14 @@ from bulk_update.helper import bulk_update
 
 from common.template.template import Template
 from pipeline.engine import api as pipeline_api
-from itsm.component.esb.esbclient import client_backend, backend_client, client
+from itsm.component.esb.adapter import client_backend
+# 保留backend_client和client的导入以兼容现有代码
+try:
+    from itsm.component.esb.esbclient import backend_client, client
+except ImportError:
+    # 独立部署模式下，这些可能不可用
+    backend_client = None
+    client = None
 
 from itsm.component.apigw import client as apigw_client
 from itsm.component.utils.client_backend_query import get_biz_names

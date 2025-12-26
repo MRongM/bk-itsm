@@ -122,7 +122,9 @@ jmespath==0.10.0
 requests_toolbelt==0.9.1
 
 apigw-manager[cryptography]==1.1.8
-blueapps[opentelemetry,bkcrypto]==4.14.0
+# blueapps[opentelemetry,bkcrypto]==4.14.0  # ESB模式需要，独立部署时可注释
+# 注意：如果USE_ESB=False（独立部署模式），可以注释掉上面的blueapps依赖
+# 如果USE_ESB=True（ESB模式），需要保留blueapps依赖
 
 drf-yasg==1.20.0
 

@@ -37,7 +37,7 @@ from bulk_update.helper import bulk_update
 from common.log import logger
 from config.default import BIZ_GROUP_CONF, IS_BIZ_GROUP
 from itsm.component.constants import DEFAULT_BK_BIZ_ID
-from itsm.component.esb.esbclient import client_backend
+from itsm.component.esb.adapter import client_backend
 from itsm.component.utils.basic import dotted_name
 from itsm.postman.models import RemoteApi, RemoteApiInstance
 from itsm.role.models import UserRole

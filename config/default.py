@@ -122,6 +122,23 @@ IS_PAAS_V3 = int(os.getenv("BKPAAS_MAJOR_VERSION", False)) == 3
 IS_OPEN_V3 = IS_PAAS_V3 and RUN_VER == "open"
 
 ENABLE_SYNC_API_GATEWAY = bool(os.getenv("ENABLE_SYNC_API_GATEWAY", False))
+
+# ESB/组件服务配置（独立部署时使用）
+USE_ESB = os.getenv("USE_ESB", "true").lower() == "true"
+
+# 直连服务配置（独立部署时使用，如果USE_ESB=False）
+CMSI_API_URL = os.environ.get("CMSI_API_URL", "")
+SOPS_API_URL = os.environ.get("SOPS_API_URL", "")
+CC_API_URL = os.environ.get("CC_API_URL", "")
+JOB_API_URL = os.environ.get("JOB_API_URL", "")
+GSE_API_URL = os.environ.get("GSE_API_URL", "")
+
+# 服务开关（独立部署时控制是否启用）
+ENABLE_CMSI = bool(os.environ.get("ENABLE_CMSI", "false"))
+ENABLE_SOPS = bool(os.environ.get("ENABLE_SOPS", "false"))
+ENABLE_CC = bool(os.environ.get("ENABLE_CC", "false"))
+ENABLE_JOB = bool(os.environ.get("ENABLE_JOB", "false"))
+ENABLE_GSE = bool(os.environ.get("ENABLE_GSE", "false"))
 # 如果是对外版PAASV3 并且 是容器化版本 并且开启了网关同步 才会执行网关的migrate操作
 if IS_OPEN_V3 and ENGINE_REGION == "default" and ENABLE_SYNC_API_GATEWAY:
     # 网关管理员

@@ -50,7 +50,11 @@ from itsm.component.constants import (
 )
 from itsm.component.db import managers
 from itsm.component.drf.mixins import ObjectManagerMixin
-from itsm.component.esb.backend_component import bk
+# 使用适配器版本的bk
+try:
+    from itsm.component.esb.backend_component_adapter import bk
+except ImportError:
+    from itsm.component.esb.backend_component import bk
 from itsm.component.exceptions import DeleteError, ParamError, IamPermissionDenied
 from itsm.component.utils.conversion import (
     build_params_by_mako_template,

@@ -24,16 +24,6 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 """
 
 from django.conf import settings
-from iam.api.client import Client
-from iam import IAM, Subject, Action, Resource
-from iam.apply.models import (
-    ActionWithoutResources,
-    ActionWithResources,
-    Application,
-    RelatedResourceType,
-)
-from iam.apply.models import ResourceInstance, ResourceNode
-from iam.auth.models import MultiActionRequest, Request
 from blueapps.utils import get_request
 
 from common.log import logger
@@ -45,17 +35,38 @@ from itsm.component.exceptions import IamGrantCreatorActionError
 from itsm.project.models import Project
 from itsm.workflow.models import TemplateField
 
+# 根据配置选择使用IAM或内置权限
+if getattr(settings, 'USE_IAM', False):
+    # 使用IAM权限中心
+    from iam.api.client import Client
+    from iam import IAM, Subject, Action, Resource
+    from iam.apply.models import (
+        ActionWithoutResources,
+        ActionWithResources,
+        Application,
+        RelatedResourceType,
+    )
+    from iam.apply.models import ResourceInstance, ResourceNode
+    from iam.auth.models import MultiActionRequest, Request
+    
+    USE_BUILTIN_PERMISSION = False
+else:
+    # 使用内置权限
+    from itsm.auth.permissions.adapter import IamRequest as BuiltinIamRequest
+    USE_BUILTIN_PERMISSION = True
 
-class IamRequest(object):
-    def __init__(self, request=None, username=None):
-        self._iam = IAM(
-            settings.APP_CODE,
-            settings.SECRET_KEY,
-            settings.BK_IAM_INNER_HOST,
-            settings.BK_IAM_ESB_PAAS_HOST,
-        )
-        self.request = request
-        self.username = username
+
+if not USE_BUILTIN_PERMISSION:
+    class IamRequest(object):
+        def __init__(self, request=None, username=None):
+            self._iam = IAM(
+                settings.APP_CODE,
+                settings.SECRET_KEY,
+                settings.BK_IAM_INNER_HOST,
+                settings.BK_IAM_ESB_PAAS_HOST,
+            )
+            self.request = request
+            self.username = username
 
     def make_application(self, apply_info):
         # 1. make application
@@ -230,6 +241,9 @@ class IamRequest(object):
             logger.exception(error)
             polices = {}
         return polices
+else:
+    # 使用内置权限适配器
+    IamRequest = BuiltinIamRequest
 
 
 def grant_resource_creator_related_actions(
@@ -244,17 +258,61 @@ def grant_resource_creator_related_actions(
     :param bk_token: 用户登录态
     :return:
     """
+    # 如果使用内置权限，使用内置权限系统授权
+    if USE_BUILTIN_PERMISSION:
+        # 使用内置权限系统授权创建者权限
+        from itsm.auth.permissions.models import Permission, ResourcePermission
+        from django.contrib.auth import get_user_model
+        
+        User = get_user_model()
+        
+        # 对于创建人是 admin 的资源，无需关联授权
+        if creator == "admin":
+            return
+        
+        try:
+            creator_user = User.objects.get(username=creator)
+            # 获取创建者相关权限
+            create_permissions = Permission.objects.filter(
+                resource_type=resource_type,
+                action__in=['view', 'edit', 'delete']
+            )
+            
+            # 为创建者分配资源权限
+            for perm in create_permissions:
+                resource_perm, created = ResourcePermission.objects.get_or_create(
+                    user=creator_user,
+                    resource_type=resource_type,
+                    resource_id=str(resource_id),
+                )
+                if created or perm not in resource_perm.permissions.all():
+                    resource_perm.permissions.add(perm)
+            
+            logger.info("使用内置权限系统，已为创建者授权: {} - {}:{}".format(
+                creator, resource_type, resource_id
+            ))
+        except User.DoesNotExist:
+            logger.warning("创建者用户不存在，跳过权限授权: {}".format(creator))
+        except Exception as e:
+            logger.error("内置权限授权失败: {}".format(str(e)))
+        return
 
     # 对于创建人是 admin 的资源，无需关联授权
     if creator == "admin":
         return
 
-    iam_client = Client(
-        settings.APP_CODE,
-        settings.SECRET_KEY,
-        settings.BK_IAM_INNER_HOST,
-        settings.BK_IAM_ESB_PAAS_HOST,
-    )
+    # 使用IAM权限中心（仅在USE_IAM=True时）
+    try:
+        iam_client = Client(
+            settings.APP_CODE,
+            settings.SECRET_KEY,
+            settings.BK_IAM_INNER_HOST,
+            settings.BK_IAM_ESB_PAAS_HOST,
+        )
+    except (AttributeError, NameError):
+        logger.warning("IAM配置不存在，跳过IAM授权")
+        return
+    
     if not bk_token:
         try:
             request = get_request()
@@ -288,7 +346,60 @@ def grant_instance_creator_related_actions(
     :param delete_instance: 失败是否删除实例
     :return:
     """
+    # 如果使用内置权限，使用内置权限系统
+    if USE_BUILTIN_PERMISSION:
+        from itsm.auth.permissions.models import Permission, ResourcePermission
+        from django.contrib.auth import get_user_model
+        
+        User = get_user_model()
+        
+        if instance.creator == "admin":
+            return
 
+        resource_type = instance.auth_resource["resource_type"]
+        if isinstance(instance, TemplateField):
+            if instance.project_key == PUBLIC_PROJECT_PROJECT_KEY:
+                resource_type = "public_field"
+
+        if instance.creator:
+            try:
+                if isinstance(instance, Project):
+                    resource_id = instance.key
+                else:
+                    resource_id = instance.id
+
+                grant_resource_creator_related_actions(
+                    resource_type=resource_type,
+                    resource_id=resource_id,
+                    resource_name=instance.name,
+                    creator=instance.creator,
+                )
+            except BaseException as error:
+                logger.error("内置权限授权失败: {}".format(str(error)))
+                if delete_instance:
+                    instance.delete()
+                raise error
+
+        owners = getattr(instance, "owners", None)
+        if include_owners and owners:
+            for owner in owners.split(","):
+                if not owner:
+                    continue
+                try:
+                    grant_resource_creator_related_actions(
+                        resource_type=resource_type,
+                        resource_id=instance.id,
+                        resource_name=instance.name,
+                        creator=owner,
+                    )
+                except BaseException as error:
+                    logger.error("内置权限授权失败: {}".format(str(error)))
+                    if delete_instance:
+                        instance.delete()
+                    raise error
+        return
+
+    # 原有IAM逻辑（仅在USE_IAM=True时）
     if instance.creator == "admin":
         return
 
@@ -299,7 +410,6 @@ def grant_instance_creator_related_actions(
 
     if instance.creator:
         try:
-
             if isinstance(instance, Project):
                 resource_id = instance.key
             else:
@@ -314,7 +424,6 @@ def grant_instance_creator_related_actions(
 
         except BaseException as error:
             if delete_instance:
-                # 用户手动操作的时候，如果权限注册不成功，需要删除资源对象
                 instance.delete()
             raise error
 

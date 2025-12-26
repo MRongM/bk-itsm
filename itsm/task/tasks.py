@@ -42,7 +42,7 @@ from itsm.component.constants.task import (
     DEVOPS_RUNNING_STATUS,
     DEVOPS_FAILED_STATUS,
 )
-from itsm.component.esb.esbclient import client_backend
+from itsm.component.esb.adapter import client_backend
 from itsm.component.apigw import client as apigw_client
 from itsm.component.utils.lock import share_lock
 from itsm.task.models import SopsTask, Task, SubTask
